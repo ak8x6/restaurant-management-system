@@ -1,76 +1,78 @@
 <div align="center">
 
-# 🍽️ Bella Vista — Restaurant Management System
+# 🍽️ Bella Vista — Restaurant Operations Platform
 
-**A full-stack restaurant operations platform engineered around an enterprise-grade Oracle 12c database.**
+**A full-stack restaurant management system built on Oracle 12c, with access control enforced by the database rather than the application.**
 
 [![Oracle](https://img.shields.io/badge/Oracle-12c%20%2F%20XE-F80000?style=for-the-badge&logo=oracle&logoColor=white)](https://www.oracle.com/database/)
 [![Node.js](https://img.shields.io/badge/Node.js-v14%2B-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![Express](https://img.shields.io/badge/Express.js-4.x-000000?style=for-the-badge&logo=express&logoColor=white)](https://expressjs.com/)
 [![JavaScript](https://img.shields.io/badge/JavaScript-ES6%2B-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)](https://developer.mozilla.org/en-US/docs/Web/JavaScript)
-[![SQL](https://img.shields.io/badge/PL%2FSQL-Advanced-4479A1?style=for-the-badge&logo=oracle&logoColor=white)](https://docs.oracle.com/database/121/LNPLS/toc.htm)
+[![SQL](https://img.shields.io/badge/PL%2FSQL-Packages%20%26%20Triggers-4479A1?style=for-the-badge&logo=oracle&logoColor=white)](https://docs.oracle.com/database/121/LNPLS/toc.htm)
 [![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)](LICENSE)
 
 </div>
 
 ---
 
-## 📌 Project Overview
+## 📌 What It Does
 
-Bella Vista is a **production-inspired, full-stack restaurant management system** built for a university database systems course. The project focuses on designing, implementing, and securing a **relational database from the ground up** — then exposing it through a Node.js/Express REST API consumed by a multi-role web interface.
+Bella Vista models the operational core of a casual-dining restaurant: table reservations, order capture and kitchen routing, menu and recipe composition, ingredient inventory with reorder thresholds, supplier records, staff data, and a four-tier customer loyalty programme.
 
-The system handles the full operational lifecycle of a casual dining restaurant: customer loyalty, table reservations, multi-role staff access, live order tracking, inventory management with reorder alerts, and supply chain oversight — all backed by an Oracle 12c database engineered for data integrity and security.
+Its defining architectural decision is that **authorisation lives in the database, not the application layer**. There is no application-side user table and no session-token system. Each staff member is a real Oracle database user with their own privilege set and password policy. The API forwards their credentials to Oracle, and Oracle decides what they are allowed to read. A waiter who requests a manager's revenue view is refused by the database engine — not by a conditional in JavaScript.
 
-> **Why this project stands out:** Most student projects use a simple CRUD approach. This one implements **enterprise database design patterns** — including Oracle user-level RBAC, PL/SQL stored packages with structured exception handling, DML triggers for business automation, and role-scoped views that enforce the principle of least privilege.
+> **Repository scope:** this repo contains all three layers — the Oracle schema and PL/SQL (`database/`), the Express REST API (`backend/`), and the browser client (`frontend/`).
+
+> **Current interface scope:** the schema and PL/SQL cover the full operational lifecycle. The web client on top of it is **read-only** — it authenticates staff and renders role-scoped dashboards. Order entry, reservations, and inventory writes are performed through SQL and the PL/SQL package, not through the API. See [Roadmap](#️-known-limitations--roadmap).
 
 ---
 
 ## 📸 Screenshots
 
-The screenshots below show the system running live against a real Oracle XE database instance.
+Captured against a live Oracle XE instance.
 
 ### 1 — Server Startup
-> The Node.js/Express API connects to Oracle on port `1521/XE` and confirms Oracle User Authentication mode is active.
+> The Express API starts and reports its Oracle target and authentication mode.
 
-![Server Startup — Express API connecting to Oracle XE on port 3001](docs/01-server-startup.png)
+![Server Startup — Express API connecting to Oracle XE](docs/01-server-startup.png)
 
 ---
 
-### 2 — Staff Login UI
-> The animated login page. Credentials are sent to the Express API which opens a direct Oracle DB session — no application-level password storage.
+### 2 — Staff Login
+> Credentials are posted to the API, which opens a direct Oracle session with them. Nothing is stored server-side.
 
 ![Login UI — bella_manager signing in through the Staff Login form](docs/02-login-ui.png)
 
 ---
 
-### 3 — Oracle Authentication Request Log
-> The server console logs each Oracle authentication attempt in real time, showing the forwarded Oracle username. The DB itself handles credential verification.
+### 3 — Oracle Authentication Log
+> Each authentication attempt is logged with the forwarded Oracle username. Credential verification happens inside Oracle.
 
 ![Auth Request Log — server console showing Oracle login attempt for bella_manager](docs/03-auth-request-log.png)
 
 ---
 
-### 4 — Manager Dashboard (Live Data)
-> The `bella_manager` role dashboard querying the `MANAGER_MENU_PERFORMANCE` view. Each row shows item name, category, price, cost, **profit per item**, times ordered, total quantity sold, and total revenue — all computed live from the Oracle database.
+### 4 — Manager Dashboard
+> The `bella_manager` session querying `MANAGER_MENU_PERFORMANCE`: item, category, price, cost, profit per item, times ordered, quantity sold, and total revenue — computed in the database.
 
-![Manager Dashboard — Menu Performance view showing 13 records with profit analysis](docs/04-manager-dashboard.png)
+![Manager Dashboard — Menu Performance view showing profit analysis](docs/04-manager-dashboard.png)
 
 ---
 
-## ✨ Key Features
+## ✨ Capabilities
 
-| Feature | Details |
+| Capability | Implementation |
 |---|---|
-| 🔐 **Oracle-Native RBAC** | 5 dedicated Oracle DB users (`bella_manager`, `bella_chef`, `bella_waiter1`, `bella_host`, `bella_dbadmin`), each mapped to a role with its own privilege set and security profile |
-| 🗄️ **3NF-Normalized Schema** | 12 fully normalized tables with 110+ attributes, 30+ `CHECK` constraints, and cascading referential integrity via foreign keys |
-| 👁️ **Role-Scoped Views** | 17 database views (Waiter, Host, Chef, Manager, Admin) — each user can only `SELECT` data relevant to their role; the API enforces this at query time |
-| ⚡ **PL/SQL Automation** | Stored package (`restaurant_package`) with `adjust_menu_price` and `adjust_hourly_rate` procedures; full exception handling with a dedicated `ERROR_LOG` audit table |
-| 🔁 **DML Triggers** | `trg_update_customer_visits` auto-increments visit counters on order completion; `trg_calculate_order_total` auto-updates order totals on item insertion |
-| 🏅 **Loyalty Program** | 4-tier membership engine (Bronze → Silver → Gold → Platinum) with points balance, redemption tracking, and expiry management |
-| 📦 **Smart Inventory** | Per-ingredient reorder thresholds with tiered stock alerts (`OK` / `WARNING` / `LOW STOCK` / `REORDER NOW`) surfaced to Chef and Manager views |
-| 🔒 **Oracle Security Profiles** | 3 distinct Oracle profiles (`restaurant_employee_profile`, `restaurant_manager_profile`, `restaurant_admin_profile`) with `FAILED_LOGIN_ATTEMPTS`, `PASSWORD_LIFE_TIME`, `IDLE_TIME`, and `SESSIONS_PER_USER` controls |
-| 📊 **Performance Analytics** | Manager dashboard views expose daily sales, menu profitability (revenue minus cost per item), employee performance (30-day window), and customer lifetime value |
-| 🌐 **REST API** | Node.js/Express backend with credential-forwarded Oracle authentication — the server never stores credentials; every request opens a scoped DB session |
+| 🔐 **Oracle-native RBAC** | 5 Oracle database users (`bella_manager`, `bella_chef`, `bella_waiter1`, `bella_host`, `bella_dbadmin`), each granted one of 5 roles with its own privilege set |
+| 🗄️ **Normalised schema** | 12 tables, 112 attributes, 42 `CHECK` constraints, and explicit referential actions on every foreign key |
+| 👁️ **Role-scoped views** | 17 views partitioned across Waiter, Host, Chef, Manager, and Admin, each granted only to its own role |
+| ⚡ **PL/SQL package** | `restaurant_package` — `adjust_menu_price` and `adjust_hourly_rate`, with validation, transaction control, and a typed `ERROR_LOG` audit table |
+| 🔁 **DML triggers** | `trg_update_customer_visits` increments visit counts on order completion; `trg_calculate_order_total` maintains order subtotals and totals as items are added |
+| 🏅 **Loyalty programme** | Bronze / Silver / Gold / Platinum tiers with points balance, earned and redeemed totals, and expiry enforced by a `CHECK` constraint |
+| 📦 **Inventory thresholds** | Per-ingredient reorder levels surfaced as computed status labels — Chef view reports `OK` / `WARNING` / `LOW STOCK`; Manager view reports `ADEQUATE` / `LOW STOCK` / `REORDER NOW` |
+| 🔒 **Password policies** | 3 Oracle profiles (`restaurant_employee_profile`, `restaurant_manager_profile`, `restaurant_admin_profile`) setting `FAILED_LOGIN_ATTEMPTS`, `PASSWORD_LIFE_TIME`, `IDLE_TIME`, and `SESSIONS_PER_USER` per tier |
+| 📊 **Analytics views** | Per-employee daily sales, menu profitability, customer lifetime value, inventory status, and a rolling 30-day employee performance window |
+| 🌐 **Credential-forwarding API** | Express opens a fresh Oracle connection per request using the caller's own credentials, then closes it in a `finally` block |
 
 ---
 
@@ -79,54 +81,54 @@ The screenshots below show the system running live against a real Oracle XE data
 ### Backend
 - **Runtime:** Node.js (v14+)
 - **Framework:** Express.js 4.x
-- **Database Driver:** `oracledb` v6 (Oracle's official Node.js driver)
+- **Driver:** `oracledb` v6
 - **Middleware:** `cors`, `body-parser`
 
 ### Database
 - **Engine:** Oracle Database 12c / Oracle XE
-- **Language:** SQL + PL/SQL (packages, triggers, cursors, views, sequences)
-- **Security:** Oracle Profiles, Roles, Users, `GRANT`/`REVOKE` privilege model
+- **Language:** SQL and PL/SQL — packages, triggers, explicit cursors, views, profiles
+- **Security:** Oracle users, roles, profiles, and the `GRANT` / `REVOKE` privilege model
 
 ### Frontend
-- **Markup:** HTML5 (semantic)
-- **Styling:** CSS3 (custom properties, CSS animations, glassmorphism)
-- **Logic:** Vanilla JavaScript (ES6+, async/await, Fetch API)
-- **Typography:** Google Fonts — *Playfair Display* + *Poppins*
+- **Markup:** semantic HTML5
+- **Styling:** CSS3 — custom properties, animations, glassmorphism
+- **Logic:** vanilla JavaScript (ES6+, `async`/`await`, Fetch API)
+- **Type:** Google Fonts — *Playfair Display* and *Poppins*
 
 ---
 
 ## 🗂️ Project Structure
 
 ```
-restaurant-management-system/
+bella-vista-api/
 │
 ├── backend/
-│   ├── server.js              # Express app — login, view routing, data endpoints
+│   ├── server.js              # Express app — login, view listing, view data
 │   ├── package.json
-│   └── .env.example           # Environment variable template
+│   └── .env.example           # Template (not yet wired up — see Roadmap)
 │
 ├── database/
-│   ├── 01_create_tables.sql   # 12 normalized tables with all constraints
-│   ├── 02_insert_sample_data.sql  # Rich sample dataset for all tables
-│   ├── 03_create_views.sql    # 17 role-scoped views + GRANT statements
-│   ├── 04_create_indexes.sql  # Performance indexes on FK and filter columns
-│   ├── 05_triggers.sql        # 2 DML triggers for business automation
-│   ├── 06_packages.sql        # PL/SQL package + cursor exercises
-│   └── 07_security_setup.sql  # Profiles, roles, users, privilege grants
+│   ├── 01_create_tables.sql       # 12 tables, all constraints
+│   ├── 02_insert_sample_data.sql  # Sample dataset for every table
+│   ├── 03_create_views.sql        # 17 role-scoped views + GRANTs
+│   ├── 04_create_indexes.sql      # 3 targeted indexes
+│   ├── 05_triggers.sql            # 2 DML triggers
+│   ├── 06_packages.sql            # PL/SQL package, ERROR_LOG, cursor blocks
+│   └── 07_security_setup.sql      # Profiles, roles, users, grants
 │
 ├── frontend/
-│   ├── index.html             # Login page with animated UI
+│   ├── index.html             # Login page
 │   ├── script.js              # Login logic + role-based redirect
-│   ├── style.css              # Login page styling & animations
+│   ├── style.css
 │   ├── dashboard.html         # Role-aware dashboard shell
-│   ├── dashboard.js           # Dynamic view loading via REST API
-│   └── dashboard.css          # Dashboard layout & component styles
+│   ├── dashboard.js           # Dynamic view loading via the API
+│   └── dashboard.css
 │
 ├── docs/
-│   ├── requirement_analysis.md    # Business requirements documentation
-│   ├── conceptual_er_diagram.md   # Conceptual ERD (entity-level design)
-│   ├── logical_schema_design.md   # Logical schema (attribute-level)
-│   └── er_diagram.svg             # Visual ERD diagram
+│   ├── requirement_analysis.md
+│   ├── conceptual_er_diagram.md
+│   ├── logical_schema_design.md
+│   └── er_diagram.svg
 │
 ├── .gitignore
 ├── LICENSE
@@ -135,46 +137,47 @@ restaurant-management-system/
 
 ---
 
-## 🗄️ Database Architecture
+## 🗄️ Database Design
 
-### Schema (12 Tables)
-
-The schema is organized into four functional domains:
+### Schema (12 tables)
 
 ```
-┌─────────────────────────────────────────────────────────────────┐
+┌──────────────────────────────────────────────────────┐
 │  CUSTOMER & LOYALTY         │  OPERATIONS                       │
-│  ─────────────────────      │  ──────────────────────           │
+│  ─────────────────────      │  ───────────────────────────  │
 │  CUSTOMERS (1)              │  TABLES (3)                       │
 │  LOYALTY_MEMBERSHIPS (2)    │  RESERVATIONS (4)                 │
 │                             │                                   │
 │  MENU & ORDERS              │  STAFF & SUPPLY CHAIN             │
-│  ─────────────────          │  ─────────────────────────        │
+│  ─────────────────          │  ───────────────────────────  │
 │  MENU_CATEGORIES (5)        │  EMPLOYEES (7)                    │
 │  MENU_ITEMS (6)             │  SUPPLIERS (10)                   │
 │  ORDERS (8)                 │  INGREDIENTS (11)                 │
 │  ORDER_ITEMS (9)            │  RECIPE (12) ← N:M junction       │
-└─────────────────────────────────────────────────────────────────┘
+└─────────────────────────────┴────────────────────────────────┘
 ```
 
-### Key Design Decisions
+### Design decisions
 
-- **`RECIPE` as a N:M junction table** links `MENU_ITEMS` ↔ `INGREDIENTS` with a `quantity_required` attribute, enabling automatic stock deduction per order item.
-- **`LOYALTY_MEMBERSHIPS` is a 1:1 satellite table** off `CUSTOMERS`, keeping the customer entity clean while holding the full loyalty state (tier, points, expiry, redemptions).
-- **`ORDERS` uses `ON DELETE SET NULL`** for `customer_id` (walk-in orders exist without a customer record) but `ON DELETE CASCADE` for `table_id` and `employee_id` to maintain referential integrity.
-- **All `CHAR(1)` flags** (`is_active`, `is_available`) use `IN ('Y','N')` check constraints rather than booleans, following Oracle best practices.
+- **`RECIPE` is an N:M junction** between `MENU_ITEMS` and `INGREDIENTS` carrying `quantity_required`, with a `UNIQUE (item_id, ingredient_id)` constraint preventing duplicate ingredient lines on one dish.
+- **`LOYALTY_MEMBERSHIPS` is a 1:1 satellite** off `CUSTOMERS` (enforced by `customer_id UNIQUE NOT NULL`), keeping loyalty state out of the customer entity.
+- **Referential actions are chosen per relationship, not applied uniformly.** `ORDERS.customer_id` uses `ON DELETE SET NULL` because walk-in orders legitimately have no customer; `table_id` and `employee_id` use `ON DELETE CASCADE`.
+- **`CHAR(1)` flags with `IN ('Y','N')` constraints** rather than a numeric boolean, following Oracle convention.
+- **Domain rules are constraints, not application checks** — table capacity `BETWEEN 2 AND 12`, `expiry_date > join_date`, `popularity_score BETWEEN 0 AND 100`, and enumerated status columns are all enforced in the schema.
 
-### Views by Role (17 total)
+### Views by role (17)
 
-| Role | Views Available |
+| Role | Views |
 |---|---|
-| **Waiter** | Active Orders, Menu Items, Customer Info, Table Status |
-| **Host** | Reservations, Table Management, Customer List |
-| **Chef** | Order Queue, Ingredient Stock (with alert levels), Menu Items, Recipe Info |
-| **Manager** | Daily Sales, Menu Performance (profit per item), Customer Insights (LTV), Inventory Overview, Employee Performance |
-| **Admin** | System Overview (record counts across all tables) |
+| **Waiter** (4) | Active Orders, Menu, Customer Info, Table Status |
+| **Host** (3) | Reservations, Table Management, Customer List |
+| **Chef** (4) | Order Queue, Ingredient Stock, Menu Items, Recipe Info |
+| **Manager** (5) | Daily Sales, Menu Performance, Customer Insights, Inventory Overview, Employee Performance |
+| **Admin** (1) | System Overview — record counts across 8 core tables |
 
-### PL/SQL Package — `restaurant_package`
+Views also act as a column filter: `cost`, `hourly_rate`, and `email` are absent from the roles that have no business reading them.
+
+### PL/SQL package — `restaurant_package`
 
 ```sql
 PACKAGE restaurant_package AS
@@ -183,11 +186,11 @@ PACKAGE restaurant_package AS
 END;
 ```
 
-Both procedures include:
-- Input validation with structured error messages
-- A centralized `ERROR_LOG` audit table (`IDENTITY` PK, timestamped, typed by `error_type`)
-- Explicit `COMMIT` / `ROLLBACK` transaction control
-- Handlers for `NO_DATA_FOUND`, `TOO_MANY_ROWS`, `VALUE_ERROR`, and `OTHERS`
+`adjust_menu_price` validates its inputs before touching data — null item ID, an inflation rate outside −100%..1000%, a non-existent item, and a result that would drive the price to zero or below are each rejected with a distinct error code. Failures are written to `ERROR_LOG` (identity PK, timestamp, procedure name, `SQLCODE`, and an `error_type` constrained to `SYSTEM` / `USER_DEFINED` / `BUSINESS_LOGIC` / `DATA_VALIDATION`) and the transaction is rolled back. Named handlers cover `NO_DATA_FOUND`, `TOO_MANY_ROWS`, `VALUE_ERROR`, a user-defined `invalid_price_adjustment`, and `OTHERS`.
+
+`adjust_hourly_rate` applies a percentage adjustment across active employees, either for one role or all roles, and reports how many rows it touched and the total increase.
+
+`06_packages.sql` also contains three standalone cursor blocks — a simple fetch loop, a parameterised cursor filtered by category, and a `FOR UPDATE OF` cursor that calls the package procedure and commits or rolls back based on operator confirmation.
 
 ---
 
@@ -195,23 +198,22 @@ Both procedures include:
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) v14 or higher
-- [Oracle Database 12c](https://www.oracle.com/database/) or [Oracle XE](https://www.oracle.com/database/technologies/xe-downloads.html) (free edition), running locally or remotely
-- SQL*Plus or Oracle SQL Developer for executing scripts
+- [Node.js](https://nodejs.org/) v14+
+- [Oracle Database 12c](https://www.oracle.com/database/) or [Oracle XE](https://www.oracle.com/database/technologies/xe-downloads.html)
+- SQL*Plus or Oracle SQL Developer
 
-### 1. Clone the Repository
+### 1. Clone
 
 ```bash
-git clone https://github.com/ak8x6/restaurant-management-system.git
-cd restaurant-management-system
+git clone https://github.com/ak8x6/bella-vista-api.git
+cd bella-vista-api
 ```
 
-### 2. Database Setup
+### 2. Database setup
 
-Connect to Oracle as `SYSDBA` and execute the scripts in order. Each script is idempotent (`CREATE OR REPLACE` is used throughout).
+Run the scripts in order as `SYSDBA` (or an account with DBA privileges), against a **clean schema**:
 
 ```sql
--- Run as SYSDBA or an account with DBA privileges:
 @database/01_create_tables.sql
 @database/02_insert_sample_data.sql
 @database/03_create_views.sql
@@ -221,40 +223,38 @@ Connect to Oracle as `SYSDBA` and execute the scripts in order. Each script is i
 @database/07_security_setup.sql
 ```
 
-> **Note:** `07_security_setup.sql` creates the Oracle DB users and roles. Ensure the `REST` schema is your working schema, or adjust the `CREATE USER` statements to match your Oracle environment.
+> **Re-running:** scripts `03`, `05`, and the package in `06` use `CREATE OR REPLACE` and are safe to re-run. Scripts `01`, `04`, `07`, and the `ERROR_LOG` table in `06` use plain `CREATE` — re-running them against an existing schema raises `ORA-00955` (name already used) or `ORA-01920` (user name conflict). Drop the objects first, or start from a fresh schema.
 
-### 3. Backend Setup
+> `07_security_setup.sql` creates the Oracle users and roles and grants against the `REST` schema. If your working schema has a different name, adjust the `GRANT` statements accordingly.
+
+### 3. Backend setup
 
 ```bash
 cd backend
 npm install
 ```
 
-Copy the environment template and fill in your Oracle connection details:
+Connection settings are currently defined as constants at the top of `backend/server.js`:
 
-```bash
-cp .env.example .env
+```js
+const PORT = 3001;
+const connectString = 'localhost:1521/XE';
 ```
 
-```env
-PORT=3001
-DB_USER=rest
-DB_PASSWORD=your_schema_password
-DB_CONNECTION_STRING=localhost:1521/XE
-```
-
-Start the API server:
+Edit these to match your Oracle instance, then start the server:
 
 ```bash
 npm start
-# Output: 🚀 Bella Vista Login Server running on http://localhost:3001
+# 🚀 Bella Vista Login Server running on http://localhost:3001
 ```
 
-### 4. Open the Application
+> `backend/.env.example` is present but **not yet read by the application** — there is no `dotenv` wiring. Externalising this configuration is on the [roadmap](#️-known-limitations--roadmap).
 
-Open `frontend/index.html` in your browser (no build step required).
+### 4. Open the client
 
-**Default login credentials (created by `07_security_setup.sql`):**
+Open `frontend/index.html` in a browser — there is no build step.
+
+**Local demo accounts** created by `07_security_setup.sql`:
 
 | Role | Username | Password |
 |---|---|---|
@@ -264,88 +264,67 @@ Open `frontend/index.html` in your browser (no build step required).
 | Chef | `bella_chef` | `Chef2025!` |
 | DB Admin | `bella_dbadmin` | `DBAdmin2025!` |
 
-Each user is redirected to their role-specific dashboard on login. The dashboard automatically queries the API, which opens a scoped Oracle session using the user's own credentials — enforcing view-level permissions directly at the database layer.
+> ⚠️ These are throwaway credentials for a local Oracle XE instance and are published deliberately so the demo is reproducible. Change them in `07_security_setup.sql` before running this anywhere that is not your own machine.
 
 ---
 
 ## 🔐 Security Model
 
-This project implements a **database-native security model** rather than application-level role checks:
-
 ```
-User logs in with Oracle credentials
+Staff submits Oracle credentials
          │
          ▼
-Express API forwards credentials to Oracle
+Express forwards them to Oracle as a connection attempt
          │
          ▼
-Oracle authenticates & enforces role privileges
+Oracle authenticates and applies the user's role privileges
          │
          ▼
-API queries only views the DB user has SELECT on
+API reads only the views that role holds SELECT on
          │
          ▼
-Frontend renders only data the role is permitted to see
+Client renders whatever came back
 ```
 
-- **Oracle Profiles** control password policies and session limits per role tier
-- **`GRANT SELECT ON <view> TO <role>`** ensures each role can only query its authorized subset of data
-- **Credential forwarding** means the backend never holds master credentials; every API request uses the authenticated user's own DB session
-- **View abstraction** hides sensitive columns (e.g., `cost`, `hourly_rate`, `email`) from roles that don't need them
+- **No stored credentials.** The backend holds no master password and no user table. Every request opens a connection as the caller and closes it in a `finally` block.
+- **Privilege separation by role.** `GRANT SELECT ON <view> TO <role>` is the only path to data; a role with no grant on a view cannot read it even if the API asked.
+- **Password policy in the database.** Oracle profiles apply lockout thresholds, password lifetimes, idle timeouts, and concurrent session caps per tier.
+- **Allow-listed identifiers.** `/api/view-data` interpolates a view name into its query, but only after checking it against a fixed server-side map — an unrecognised name is rejected with `403` before any SQL is built.
 
 ---
 
-## 📐 Entity-Relationship Diagram
-
-> See [`docs/er_diagram.svg`](docs/er_diagram.svg) for the full visual ERD, and [`docs/logical_schema_design.md`](docs/logical_schema_design.md) for the complete attribute-level schema documentation.
-
----
-
-## 📋 API Endpoints
+## 📋 API
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `POST` | `/login` | Authenticates against Oracle, returns session user info |
-| `POST` | `/api/views` | Returns the list of views available to the authenticated user's role |
-| `POST` | `/api/view-data` | Fetches data from a specific role-permitted view (up to 1000 rows) |
-| `GET` | `/health` | Server health check |
+| `POST` | `/login` | Opens an Oracle session with the supplied credentials; returns the authenticated session user |
+| `POST` | `/api/views` | Returns the view list for the caller's role |
+| `POST` | `/api/view-data` | Opens an Oracle session and reads one role-permitted view (`maxRows: 1000`) |
+| `GET` | `/health` | Liveness check |
 
-All data endpoints require `{ username, password }` in the request body. The server opens a fresh Oracle connection per request and closes it on completion.
-
----
-
-## 📚 Documentation
-
-The `docs/` directory contains the full design process artifacts:
-
-- **`requirement_analysis.md`** — Business requirements and data domain definitions
-- **`conceptual_er_diagram.md`** — High-level entity relationships (Chen notation concepts)
-- **`logical_schema_design.md`** — Full attribute listing, data types, constraints, and relationship mapping
-- **`er_diagram.svg`** — Visual ERD exported for presentation
+The API is read-only: it exposes no create, update, or delete endpoints.
 
 ---
 
 ## 🧪 Sample Queries
 
-A few queries to explore after setup:
-
 ```sql
--- Check stock alert levels (as Manager or Chef)
+-- Ingredients at or near their reorder threshold (Manager)
 SELECT ingredient_name, quantity_in_stock, reorder_level, stock_status
 FROM REST.MANAGER_INVENTORY_OVERVIEW
 WHERE stock_status != 'ADEQUATE';
 
--- Analyze menu profitability
+-- Menu profitability, most-sold first
 SELECT item_name, price, cost, profit_per_item, total_quantity_sold
 FROM REST.MANAGER_MENU_PERFORMANCE
 ORDER BY profit_per_item DESC;
 
--- View today's order queue (as Chef)
+-- Kitchen queue (Chef)
 SELECT table_number, order_time, item_name, quantity, item_status
 FROM REST.CHEF_ORDER_QUEUE
 ORDER BY order_time;
 
--- Use the PL/SQL package to apply a price adjustment
+-- Apply a 5% price adjustment through the package
 DECLARE v_new_price NUMBER;
 BEGIN
     restaurant_package.adjust_menu_price(1, 5, v_new_price);
@@ -356,28 +335,41 @@ END;
 
 ---
 
-## 🎓 Academic Context
+## 📐 Documentation
 
-This project was developed as a **Database Systems** course project, with the objective of applying relational database theory to a realistic domain. Areas demonstrated:
+- **[`docs/requirement_analysis.md`](docs/requirement_analysis.md)** — business requirements and data domains
+- **[`docs/conceptual_er_diagram.md`](docs/conceptual_er_diagram.md)** — entity-level design
+- **[`docs/logical_schema_design.md`](docs/logical_schema_design.md)** — attribute-level schema, types, constraints
+- **[`docs/er_diagram.svg`](docs/er_diagram.svg)** — visual ERD
 
-- **Data Modelling** — Conceptual → Logical → Physical design progression
-- **Normalization** — 1NF through 3NF applied across all 12 entities
-- **Integrity Enforcement** — Primary keys, foreign keys, unique constraints, check constraints
-- **Advanced SQL** — Multi-table joins, aggregations, window functions, `CASE` expressions in views
-- **PL/SQL Programming** — Packages, procedures, triggers, cursors, exception handling, audit logging
-- **Database Security** — Oracle users, roles, profiles, privilege management
+---
+
+## 🗺️ Known Limitations & Roadmap
+
+Honest current state, for anyone reading the code:
+
+- [ ] **Read-only API.** Writes happen in SQL and PL/SQL; there are no mutation endpoints. Order entry, reservation booking, and stock adjustment through the web client are not implemented.
+- [ ] **Configuration is hardcoded.** `.env.example` exists but `dotenv` is not installed or required; `PORT` and `connectString` are constants in `server.js`.
+- [ ] **`/api/views` does not verify the password.** It returns a role's view list based on the username alone, so the view *names* are discoverable without valid credentials. Actual view *data* is still protected — `/api/view-data` opens a real Oracle session. This endpoint should authenticate before responding.
+- [ ] **Only 3 indexes exist.** `ORDERS.order_date`, `MENU_ITEMS.category_id`, and `RESERVATIONS.reservation_date`. Most foreign key columns are unindexed, which in Oracle allows parent-table DML to take share locks on the child table.
+- [ ] **DDL scripts are not idempotent.** Tables, indexes, profiles, roles, and users use plain `CREATE`; there are no drop-if-exists guards.
+- [ ] **`tax_amount` is never computed.** `trg_calculate_order_total` maintains `subtotal` and `total_amount`, but tax remains at its `DEFAULT 0` unless set manually, so totals currently equal subtotal minus discount.
+- [ ] **`EMPLOYEES.password` is vestigial.** Authentication is Oracle-native, so this column is never read or written by the application and should be dropped.
+- [ ] **`restaurant_limited_admin_role` holds `SELECT ANY TABLE`.** Broader than the least-privilege model the rest of the design follows; it should be narrowed to explicit grants.
+- [ ] **`HOST_TABLE_MANAGEMENT.today_reservations` is misnamed.** It counts all confirmed reservations for a table, not just today's — the date predicate is missing.
+- [ ] **No automated tests.** No schema assertions, PL/SQL unit tests, or API integration tests.
 
 ---
 
 ## 📄 License
 
-This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
+Released under the MIT License. See [LICENSE](LICENSE).
 
 ---
 
 <div align="center">
 
-**Built with ❤️ by [Ahmad Kassem](https://github.com/ak8x6)**
+**Built by [Ahmad Kassem](https://github.com/ak8x6)**
 
 *Oracle SQL · PL/SQL · Node.js · Express · Vanilla JS*
 

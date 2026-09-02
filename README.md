@@ -344,23 +344,6 @@ END;
 
 ---
 
-## 🗺️ Known Limitations & Roadmap
-
-Honest current state, for anyone reading the code:
-
-- [ ] **Read-only API.** Writes happen in SQL and PL/SQL; there are no mutation endpoints. Order entry, reservation booking, and stock adjustment through the web client are not implemented.
-- [ ] **Configuration is hardcoded.** `.env.example` exists but `dotenv` is not installed or required; `PORT` and `connectString` are constants in `server.js`.
-- [ ] **`/api/views` does not verify the password.** It returns a role's view list based on the username alone, so the view *names* are discoverable without valid credentials. Actual view *data* is still protected — `/api/view-data` opens a real Oracle session. This endpoint should authenticate before responding.
-- [ ] **Only 3 indexes exist.** `ORDERS.order_date`, `MENU_ITEMS.category_id`, and `RESERVATIONS.reservation_date`. Most foreign key columns are unindexed, which in Oracle allows parent-table DML to take share locks on the child table.
-- [ ] **DDL scripts are not idempotent.** Tables, indexes, profiles, roles, and users use plain `CREATE`; there are no drop-if-exists guards.
-- [ ] **`tax_amount` is never computed.** `trg_calculate_order_total` maintains `subtotal` and `total_amount`, but tax remains at its `DEFAULT 0` unless set manually, so totals currently equal subtotal minus discount.
-- [ ] **`EMPLOYEES.password` is vestigial.** Authentication is Oracle-native, so this column is never read or written by the application and should be dropped.
-- [ ] **`restaurant_limited_admin_role` holds `SELECT ANY TABLE`.** Broader than the least-privilege model the rest of the design follows; it should be narrowed to explicit grants.
-- [ ] **`HOST_TABLE_MANAGEMENT.today_reservations` is misnamed.** It counts all confirmed reservations for a table, not just today's — the date predicate is missing.
-- [ ] **No automated tests.** No schema assertions, PL/SQL unit tests, or API integration tests.
-
----
-
 ## 📄 License
 
 Released under the MIT License. See [LICENSE](LICENSE).

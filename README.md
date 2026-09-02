@@ -23,7 +23,7 @@ Its defining architectural decision is that **authorisation lives in the databas
 
 > **Repository scope:** this repo contains all three layers — the Oracle schema and PL/SQL (`database/`), the Express REST API (`backend/`), and the browser client (`frontend/`).
 
-> **Interface scope:** the schema and PL/SQL cover the full operational lifecycle. The web client on top of it is a **read-only analytics surface** — it authenticates staff and renders role-scoped dashboards. Order entry, reservations, and inventory writes are performed through SQL and the PL/SQL package.
+> **Interface scope:** the schema and PL/SQL cover the full operational lifecycle. The web client on top of it is a **read-only** reporting surface — it authenticates staff and renders role-scoped dashboards. Order entry, reservations, and inventory writes are performed through SQL and the PL/SQL package.
 
 ---
 
@@ -139,14 +139,23 @@ bella-vista-api/
 
 ## 🗄️ Database Design
 
-### Schema — 12 tables across 4 domains
+### Schema (12 tables)
 
-| Domain | Tables |
-|---|---|
-| **Customer & Loyalty** | `CUSTOMERS` · `LOYALTY_MEMBERSHIPS` |
-| **Operations** | `TABLES` · `RESERVATIONS` |
-| **Menu & Orders** | `MENU_CATEGORIES` · `MENU_ITEMS` · `ORDERS` · `ORDER_ITEMS` |
-| **Staff & Supply Chain** | `EMPLOYEES` · `SUPPLIERS` · `INGREDIENTS` · `RECIPE` *(N:M junction)* |
+```
+┌──────────────────────────────┬───────────────────────────────┐
+│  CUSTOMER & LOYALTY          │  OPERATIONS                   │
+│  ──────────────────          │  ──────────                   │
+│  CUSTOMERS (1)               │  TABLES (3)                   │
+│  LOYALTY_MEMBERSHIPS (2)     │  RESERVATIONS (4)             │
+│                              │                               │
+│  MENU & ORDERS               │  STAFF & SUPPLY CHAIN         │
+│  ─────────────               │  ────────────────────         │
+│  MENU_CATEGORIES (5)         │  EMPLOYEES (7)                │
+│  MENU_ITEMS (6)              │  SUPPLIERS (10)               │
+│  ORDERS (8)                  │  INGREDIENTS (11)             │
+│  ORDER_ITEMS (9)             │  RECIPE (12) ← N:M junction   │
+└──────────────────────────────┴───────────────────────────────┘
+```
 
 ### Design decisions
 
@@ -239,7 +248,7 @@ npm start
 # 🚀 Bella Vista Login Server running on http://localhost:3001
 ```
 
-> `backend/.env.example` lists the same settings in environment-variable form for reference. The values the server actually uses are the constants above.
+> `backend/.env.example` documents the expected connection variables for reference; the running server reads the constants shown above.
 
 ### 4. Open the client
 
